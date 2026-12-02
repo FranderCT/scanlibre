@@ -5,9 +5,9 @@ Next.js 16 + Tailwind 4. **No tiene backend**: todo corre en el navegador y los 
 
 ## Funciones
 
-- Escanear con la cámara (captura continua) o importar fotos (botón o arrastrar y soltar).
-- Detección automática de bordes y corrección de perspectiva; ajuste manual arrastrando las 4 esquinas.
-- Filtros: Color mágico (quita sombras), Blanco y negro, Grises, Original; brillo, contraste y giro.
+- Escanear con la cámara (captura continua, contorno del documento en vivo y disparo automático al quedar quieto) o importar fotos (botón o arrastrar y soltar).
+- Detección automática del documento (puntúa cada contorno por contraste de sus 4 bordes y descarta mesas o fondos de color) y corrección de perspectiva con la proporción real de la hoja; ajuste manual arrastrando las 4 esquinas.
+- Filtros: Color mágico (quita sombras, corrige el tono de la luz y borra el texto que se transparenta del reverso), Blanco y negro (umbral local), Grises, Original; brillo, contraste y giro.
 - Modo **Tarjeta ID**: frente y reverso en una sola hoja A4.
 - Documentos de varias páginas: reordenar, eliminar, renombrar y buscar por nombre o por texto.
 - OCR en español e inglés (Tesseract, local) con texto editable y copiable.
@@ -32,7 +32,7 @@ modules/scanner/
   models/Doc.ts            tipos: documento, página, ajustes
   services/
     db.ts                  IndexedDB (único punto de acceso a datos)
-    cv.ts                  OpenCV: detección de bordes, perspectiva, filtros
+    cv.ts                  OpenCV: detección del documento, perspectiva, filtros
     pages.ts               crear/re-renderizar páginas, composición de tarjeta ID
     ocr.ts                 Tesseract.js
     export.ts              PDF (jsPDF), ZIP (JSZip), TXT
@@ -46,6 +46,6 @@ public/sw.js               service worker (modo sin conexión)
 ## Notas
 
 - `public/vendor/` pesa ~30 MB (OpenCV 13 MB + OCR). Se carga bajo demanda y el service worker lo guarda en caché.
-- El motor de imagen está aislado en `services/cv.ts` (`detectCorners` y `processToCanvas`): se puede reemplazar por una versión en Rust/WebAssembly sin tocar la interfaz.
+- El motor de imagen está aislado en `services/cv.ts` (`findDocument` y `processToCanvas`): se puede reemplazar por una versión en Rust/WebAssembly sin tocar la interfaz.
 - Las rutas usan hash (`#/doc/ID`, `#/edit/ID/N`), por lo que se puede desplegar como sitio estático en cualquier hosting.
 - Para agregar sincronización o cuentas en el futuro, el lugar es `services/db.ts`.

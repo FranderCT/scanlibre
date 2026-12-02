@@ -1,7 +1,7 @@
-import type { FilterId, PageEdits, ScanPage } from "../models/Doc";
+import type { FilterId, PageEdits, Point, ScanPage } from "../models/Doc";
 import { FULL_CORNERS } from "../models/Doc";
 import { blobToCanvas, makeCanvas, scaleCanvas, toBlob, uid } from "../utils/images";
-import { detectCorners, loadCV, processToCanvas } from "./cv";
+import { findDocument, loadCV, processToCanvas } from "./cv";
 import { getDefaultFilter } from "./settings";
 
 const OUT_MAX = 2600;
@@ -18,11 +18,30 @@ export async function renderPage(page: ScanPage, source: HTMLCanvasElement): Pro
   page.rev += 1;
 }
 
+/** Distancia máxima entre esquinas correspondientes (coordenadas 0–1). */
+export function quadDistance(a: Point[], b: Point[]): number {
+  return Math.max(...a.map((p, i) => Math.hypot(p.x - b[i].x, p.y - b[i].y)));
+}
+
+/**
+ * Esquinas del documento en la foto. `hint` es el contorno que se veía en vivo en la cámara:
+ * si la detección a resolución completa coincide se usa esta (más precisa); si no, se respeta
+ * lo que el usuario vio al disparar.
+ */
+export function documentCorners(source: HTMLCanvasElement, hint?: Point[] | null, paper = true): Point[] {
+  const det = findDocument(source, { maxSide: 800, paper });
+  if (hint) return det && quadDistance(det.corners, hint) < 0.04 ? det.corners : hint;
+  return det?.corners ?? FULL_CORNERS;
+}
+
 /** Crea una página nueva desde un canvas ya normalizado, con recorte automático. */
-export async function newPage(source: HTMLCanvasElement, opts: { fixed?: boolean; filter?: FilterId } = {}): Promise<ScanPage> {
+export async function newPage(
+  source: HTMLCanvasElement,
+  opts: { fixed?: boolean; filter?: FilterId; hint?: Point[] | null } = {},
+): Promise<ScanPage> {
   await loadCV();
   const edits: PageEdits = {
-    corners: opts.fixed ? FULL_CORNERS : detectCorners(source),
+    corners: opts.fixed ? FULL_CORNERS : documentCorners(source, opts.hint),
     filter: opts.filter ?? getDefaultFilter(),
     bright: 0,
     contrast: 0,

@@ -12,3 +12,15 @@ export function getDefaultFilter(): FilterId {
 export function setDefaultFilter(f: FilterId) {
   localStorage.setItem(KEY, f);
 }
+
+const AUTO_KEY = "scanlibre.autoCapture";
+
+/** Disparo automático de la cámara cuando el documento queda quieto (activo por defecto). */
+export function getAutoCapture(): boolean {
+  if (typeof localStorage === "undefined") return true;
+  return localStorage.getItem(AUTO_KEY) !== "0";
+}
+
+export function setAutoCapture(on: boolean) {
+  localStorage.setItem(AUTO_KEY, on ? "1" : "0");
+}

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import type { PageEdits, ScanDoc, ScanPage } from "../models/Doc";
 import { FULL_CORNERS } from "../models/Doc";
 import { getDoc, putDoc, putDocRaw, trackWrite } from "../services/db";
-import { detectCorners, loadCV, processToCanvas } from "../services/cv";
+import { findDocument, loadCV, processToCanvas } from "../services/cv";
 import { ocrPage } from "../services/ocr";
 import { renderPage } from "../services/pages";
 import { blobToCanvas } from "../utils/images";
@@ -137,7 +137,9 @@ export function EditorView({ id, n }: { id: string; n: number }) {
 
   const autoDetect = async () => {
     await loadCV();
-    change({ corners: detectCorners(srcRef.current!) });
+    const det = findDocument(srcRef.current!);
+    if (det) change({ corners: det.corners });
+    else toast.info("No se encontraron los bordes. Arrastra los puntos a mano.");
   };
 
   const runOcr = async () => {
